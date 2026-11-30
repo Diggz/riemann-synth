@@ -2,6 +2,7 @@
 import { Z, bank, pans, hz, noteName, motionAmount, motionGroupOf, motionRate, motionPhase, MOTION_GROUPS } from './math/mapping.js';
 import { DATASET_ID } from './math/zeta-zeros.js';
 import { createEngine, createOutput, spatialOf, ENGINE_VERSION } from './audio/engine.js';
+import { APP_VERSION } from './version.js';
 import { LiveRecorder, encodeInWorker, RECORD_LIMIT_SECONDS, isMobile } from './audio/recording.js';
 import { renderOffline, renderTimeline } from './audio/offline.js';
 import { profileFor, effectiveLimits, BENCH_SIZES } from './audio/profiles.js';
@@ -862,7 +863,7 @@ function diagData() {
     'AudioContext state': ac ? ac.state : 'not started', 'Sample rate': ac ? ac.sampleRate + ' Hz' : '—',
     'Base / output latency': ac && ac.baseLatency !== undefined ? `${(ac.baseLatency * 1000).toFixed(1)} ms / ${ac.outputLatency !== undefined ? (ac.outputLatency * 1000).toFixed(1) + ' ms' : 'unavailable'}` : 'unavailable',
     'Audio interruptions': String(interruptions), 'Buffer underruns': 'unavailable (not exposed by this browser)',
-    'Engine / dataset': `${ENGINE_VERSION} / ${DATASET_ID}`, 'Dataset SHA-256': DATASET_SHA256,
+    'App / engine / dataset': `${APP_VERSION} / ${ENGINE_VERSION} / ${DATASET_ID}`, 'Dataset SHA-256': DATASET_SHA256,
     'Selected / audible / contributing': `${P.count} / ${aud} / ${engine ? engine.contributing() : 0}`,
     'Active / releasing voices': engine ? `${engine.voices.size} / ${engine.releasing}` : '0 / 0', 'Live partials in use': engine ? String(engine.partialsInUse()) : '0',
     'Profile (effective)': (pr => `${pr.label}: playing ${limits.perVoice} of max ${pr.perVoice} per voice, ${limits.poly} of max ${pr.poly} voices, ${pr.total} partials total`)(profileFor(profileKey, touchDevice)),
@@ -900,7 +901,7 @@ $('benchRun').onclick = async () => {
 $('benchStop').onclick = () => benchAbort?.abort();
 
 /* ---------------- start ---------------- */
-$('engineVersion').textContent = ENGINE_VERSION; $('dsId').textContent = DATASET_ID; $('dsCount').textContent = Z.length.toLocaleString();
+$('engineVersion').textContent = ENGINE_VERSION; $('appVersion').textContent = APP_VERSION; $('dsId').textContent = DATASET_ID; $('dsCount').textContent = Z.length.toLocaleString();
 setMode(pref.get('riemann.mode') === 'studio' ? 'studio' : 'explore');
 keyboard(); refreshLibrary(); renderMap();
 if (!loadFromHash()) {
