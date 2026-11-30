@@ -1,0 +1,4 @@
+Contact: https://diggz.org/contact/
+Expires: 2027-11-30T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://riemann.diggz.org/.well-known/security.txt
