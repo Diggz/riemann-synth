@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.0-beta.2
+
+- **Slide across the keyboard:** hold the mouse button or a finger down and move across the on-screen keys. Each key you pass plays and the previous one releases, so you can run up and down the keyboard in one gesture. With Hold on, every key you slide over stays latched. Moving off the keys keeps the last note sounding until you let go. Each finger slides on its own, and a note another finger is holding isn't released.
+
 ## 2.0.0-beta.1 (site and open source)
 
 - **New site structure:** landing page at `/`, the original instrument frozen at `/v1/`, RIEMANN 2 at `/v2/`, and `/play/` forwarding to the newest version. Each path has its own security headers.

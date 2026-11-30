@@ -1,6 +1,6 @@
 {
   "name": "riemann",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "private": true,
   "description": "RIEMANN / The Music of the Primes: additive synthesis from 15,115 Riemann zeta zeros.",
   "type": "module",

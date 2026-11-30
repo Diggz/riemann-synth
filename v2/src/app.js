@@ -235,7 +235,20 @@ $('keys').addEventListener('pointerdown', e => {
   try { k.setPointerCapture(e.pointerId); } catch { }
   trigger(n);
 });
-function pointerUp(e) { const n = pointerNotes.get(e.pointerId); if (n !== undefined) { pointerNotes.delete(e.pointerId); if (!hold && !(drone && n === droneNote)) off(n); } }
+// Slide: while a mouse button or finger is down, moving onto another key plays that key and releases the previous one.
+// Pointer capture keeps events on the first key, so the key under the pointer is found by position.
+const heldByPointer = n => { for (const v of pointerNotes.values()) if (v === n) return true; return false; };
+$('keys').addEventListener('pointermove', e => {
+  const cur = pointerNotes.get(e.pointerId); if (cur === undefined) return;
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), k = el && el.closest ? el.closest('#keys .key') : null;
+  if (!k) return; // off the keys or in a gap: keep the current note
+  const n = Number(k.dataset.note); if (n === cur) return;
+  pointerNotes.set(e.pointerId, n);
+  if (!hold && !(drone && cur === droneNote) && !heldByPointer(cur)) off(cur); // with Hold on, slid-over notes stay latched
+  if (!(engine && engine.voices.has(n))) on(n, 1, 'touch').catch(err => $('status').textContent = err.message);
+});
+function pointerUp(e) { const n = pointerNotes.get(e.pointerId); if (n !== undefined) { pointerNotes.delete(e.pointerId); if (!hold && !(drone && n === droneNote) && !heldByPointer(n)) off(n); } }
 window.addEventListener('pointerup', pointerUp); window.addEventListener('pointercancel', pointerUp);
 const computer = 'awsedftgyhujkolp;';
 window.addEventListener('keydown', e => {
