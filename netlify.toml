@@ -1,0 +1,55 @@
+# RIEMANN: static site, no build step.
+#   /       landing page
+#   /v1/    the original single-file instrument (frozen)
+#   /v2/    RIEMANN 2 (beta)
+#   /play/  always forwards to the newest version
+[build]
+  publish = "."
+  command = ""
+
+# /play is the stable link to share; repoint it when a new version ships.
+[[redirects]]
+  from = "/play"
+  to = "/v2/"
+  status = 302
+[[redirects]]
+  from = "/play/*"
+  to = "/v2/"
+  status = 302
+
+# Netlify combines every rule that matches a path, so each Content-Security-Policy below covers a separate path.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+
+# v1 is one self-contained file with inline script, styles and audio, so it needs 'unsafe-inline' and data: media.
+[[headers]]
+  for = "/v1/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+
+[[headers]]
+  for = "/v2/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
+    Permissions-Policy = "midi=(self), camera=(), geolocation=()"
+
+[[headers]]
+  for = "/v2/assets/recordings/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/v2/src/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
