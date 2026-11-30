@@ -6,6 +6,7 @@
 - **Landing page:** the project story, with accurate wording about the August 2026 zeta-zero result. It has version cards with feature lists, a "how it works" section, data provenance and a social preview image.
 - **Open source:** the code is MIT, the dataset CC0 and the recordings CC BY 4.0, all © Johnny Diggz LLC. The name and branding are reserved.
 - **Navigation:** both versions link back to the landing page and to each other.
+- **Naming and credits:** version 2 is titled **RIEMANN.2 (beta)** and shows its exact version (`2.0.0-beta.1`, from `v2/src/version.js`) in the footer and diagnostics. Credits link to Johnny Diggz's About page instead of showing an email address, and the beta note links to the contact page.
 
 
 ## 2.0.0-rc.1 (restored requirements)

@@ -25,3 +25,14 @@ test('app dataset is an exact float match to the original CSV', () => {
     assert.ok(Math.abs(Number(f) - 20 * ZEROS[i] / ZEROS[0]) < 1e-9, `frequency ${i + 1}`);
   });
 });
+
+test('RIEMANN.2 version is consistent across package.json, version.js and the page', async () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
+  const { APP_VERSION } = await import('../v2/src/version.js');
+  const html = readFileSync(new URL('../v2/index.html', import.meta.url), 'utf8');
+  assert.equal(APP_VERSION, pkg.version);
+  assert.ok(html.includes(`<span id="appVersion">${APP_VERSION}</span>`));
+});
+test('no page displays an email address', () => {
+  for (const p of ['../index.html', '../v1/index.html', '../v2/index.html']) assert.ok(!/johnny@diggz\.org/.test(readFileSync(new URL(p, import.meta.url), 'utf8')), p);
+});
