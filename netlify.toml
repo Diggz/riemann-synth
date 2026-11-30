@@ -53,3 +53,8 @@
   for = "/v2/src/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+[[redirects]]
+  from = "/about"
+  to = "/"
+  status = 301
