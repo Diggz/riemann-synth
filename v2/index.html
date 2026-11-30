@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="author" content="Johnny Diggz, Diggz Studios">
+<meta name="description" content="RIEMANN: a playable additive synthesizer built from 15,115 nontrivial zeros of the Riemann zeta function.">
+<title>RIEMANN / The Music of the Primes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%230b1016%27/%3E%3Cpath d=%27M6 22V10h6a4 4 0 0 1 0 8H6m6 0 5 4%27 stroke=%27%23e6eef4%27 stroke-width=%272.4%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3Ccircle cx=%2724%27 cy=%2722%27 r=%272.6%27 fill=%27%236ce1ce%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles/main.css">
+<link rel="modulepreload" href="src/math/zeta-zeros.js">
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <div class="eyebrow">EXPERIMENT 001 / ADDITIVE SYNTHESIS</div>
+    <h1>RIEMANN<span style="color:var(--teal)">.</span></h1>
+    <p>The music of the primes · 15,115 zeta-zero ordinates · playable spectral instrument</p>
+    <p class="tiny">Concept by Johnny Diggz · Diggz Studios</p>
+  </div>
+  <div>
+    <button class="primary" id="enable">Enable audio</button>
+    <div class="status" id="status" role="status">JavaScript not started. If this remains, open the hosted page in a browser rather than a file preview.</div>
+    <button id="testTone" style="margin-top:8px">Test audio · 440 Hz</button>
+    <div class="modes" role="group" aria-label="Interface mode"><button id="modeExplore" aria-pressed="true">Explore</button><button id="modeStudio" aria-pressed="false">Studio</button></div>
+    <div class="recbadge" id="recBadge" role="status">● Recording</div>
+    <noscript><p class="note">This preview does not run JavaScript. Open a hosted copy in a browser.</p></noscript>
+  </div>
+</header>
+
+<div class="banner" id="banner" role="status"><span id="bannerText"></span><button id="bannerClose" aria-label="Dismiss">Dismiss</button></div>
+
+<section class="panel wide">
+  <h2>Explore / presets</h2>
+  <div class="row presets">
+    <button data-preset="pure">First resonance</button><button data-preset="sweep">Spectral journey</button><button data-preset="beat">Slow interference</button><button data-preset="fold">Octave prism</button><button data-preset="weighted">Prime-weighted</button><button data-preset="dense">Dense spectrum</button>
+  </div>
+  <p id="presetInfo" class="tiny">First resonance: a small, exact-ratio bank of low-order zeros.</p>
+  <div class="subhead">My sounds</div>
+  <div class="btnrow">
+    <select id="library" aria-label="Sound library"><option value="">Sound library…</option></select>
+    <button id="favorite" aria-pressed="false" title="Add to favourites" aria-label="Add to favourites">☆</button>
+    <input id="presetName" type="text" maxlength="60" placeholder="Sound name" aria-label="Sound name" style="flex:1 1 160px;width:auto">
+    <button id="libSave">Save</button><button id="libSaveNew" class="studio">Save as new</button><button id="libRename" class="studio">Rename</button><button id="libDelete" class="danger studio">Delete</button>
+  </div>
+  <div class="btnrow">
+    <button id="shareLink" class="primary">Share link</button><button id="qrOpen" aria-expanded="false" aria-controls="qrBox">QR code</button><button id="exportJson" class="studio">Export JSON</button><button id="importJson" class="studio">Import JSON</button><button id="resetFactory">Reset to factory</button>
+    <input id="importFile" type="file" accept="application/json,.json" class="hidden">
+  </div>
+  <div id="qrBox" class="qrbox hidden">
+    <canvas id="qrCanvas" width="264" height="264" aria-label="QR code for this sound's share link"></canvas>
+    <div>
+      <p class="tiny">Scan to open this exact sound. The code holds the full share link, made on this device: nothing is sent anywhere.</p>
+      <div class="btnrow"><button id="qrPng">Download PNG</button><button id="qrSvg">Download SVG</button><button id="qrCopy">Copy link</button><button id="qrShare">Share…</button><button id="qrClose">Close</button></div>
+      <p class="tiny" id="qrInfo"></p>
+    </div>
+  </div>
+  <p class="tiny">Saved sounds live in this browser only (not synced). Opening a shared link or QR code never starts audio by itself.</p>
+  <p class="msg" id="libraryMsg" role="status"></p>
+</section>
+
+<section class="panel wide">
+  <div class="row spread"><h2>Live spectral view</h2><span class="tiny" id="voiceInfo">0 active voices</span></div>
+  <div class="metricrow">
+    <div><div class="tiny">Zero window</div><div class="stat" id="windowMetric">1–8</div></div>
+    <div><div class="tiny">Selected / audible partials</div><div class="stat" id="partialsMetric">8</div></div>
+    <div><div class="tiny">Contributing now</div><div class="stat" id="contribMetric">0</div></div>
+    <div><div class="tiny">Reference note</div><div class="stat" id="noteMetric">A3</div></div>
+    <div><div class="tiny">Closest pair spacing</div><div class="stat" id="gapMetric">—</div></div>
+  </div>
+  <div class="grid" style="margin:0;gap:10px">
+    <div><div class="legend">Selected oscillator positions · logarithmic frequency</div><canvas id="spectrum" aria-label="Selected frequencies"></canvas></div>
+    <div><div class="legend">Actual audio output · waveform</div><canvas id="wave" aria-label="Audio output waveform"></canvas></div>
+  </div>
+  <p class="tiny" id="rangeInfo"></p>
+  <div class="indicators"><span class="chip" id="ratioChip">Ratios: exact</span><span class="chip" id="renderChip">Rendering: live</span><span class="chip" id="profileChip">Profile</span></div>
+  <p class="msg warn" id="limitInfo" role="status"></p>
+</section>
+
+<section class="panel wide">
+  <div class="row spread"><h2>Play</h2>
+    <div class="row"><button id="octDown">− octave</button><span id="octLabel" class="tiny">C3–B4</span><button id="octUp">+ octave</button><button id="hold" aria-pressed="false">Hold notes</button><button id="panicTop" class="danger">Panic · stop all</button></div>
+  </div>
+  <div class="keyboard-scroll"><div class="keys" id="keys" aria-label="Two octave piano keyboard"></div></div>
+  <p class="tiny">Touch or click keys, or use A W S E D F T G Y H U J K O L P ; on a computer. Connect a MIDI keyboard below. Changes apply to held notes; stop all clears the keyboard.</p>
+</section>
+
+<div class="grid">
+  <section class="panel">
+    <h2>Oscillator bank</h2>
+    <div class="controls">
+      <div><label for="count">Oscillators per note <b id="countVal">8</b></label><input id="count" type="range" min="1" max="512" value="8" step="1"></div>
+      <div><label for="start">First zero <b id="startVal">1</b></label><input id="start" type="range" min="1" max="15108" value="1">
+        <div class="row"><input aria-label="First zero index" id="startExact" type="number" min="1" max="15108" value="1"><button id="prev" aria-label="Previous spectral window">− bank</button><button id="next" aria-label="Next spectral window">+ bank</button></div></div>
+      <div class="studio"><label for="mapping">Pitch mapping</label><select id="mapping"><option value="local">Exact ratios · window anchored</option><option value="global">Exact ratios · zero 1 anchored</option><option value="fold">Octave-folded · one octave</option><option value="hybrid">Harmonic blend</option></select></div>
+      <div class="studio"><label for="weight">Amplitude / phase</label><select id="weight"><option value="equal">Equal / aligned</option><option value="random">Equal / seeded phases</option><option value="prime">Prime-counting / 1/|ρ|</option></select>
+        <label for="seed">Phase seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="1" style="width:120px"></div>
+      <div class="studio"><label for="stretch">Frequency spread <b id="stretchVal">1.00×</b></label><input id="stretch" type="range" min="0.05" max="2" step="0.05" value="1"></div>
+      <div class="studio"><label for="blend">Harmonic blend <b id="blendVal">35%</b></label><input id="blend" type="range" min="0" max="100" value="35" disabled></div>
+    </div>
+    <p class="tiny" id="mapInfo">The first selected zero becomes the played note. Relative frequencies are exact at spread 1.00×.</p>
+  </section>
+  <section class="panel">
+    <h2>Motion &amp; envelope</h2>
+    <div class="controls">
+      <div class="studio"><label for="attack">Attack <b id="attackVal">80 ms</b></label><input id="attack" type="range" min="5" max="2000" step="5" value="80"></div>
+      <div class="studio"><label for="release">Release <b id="releaseVal">500 ms</b></label><input id="release" type="range" min="50" max="3000" step="50" value="500"></div>
+      <div><label for="volume">Master level <b id="volumeVal">30%</b></label><input id="volume" type="range" min="0" max="100" value="30"></div>
+      <div><label for="speed">Sweep step interval <b id="speedVal">300 ms</b></label><input id="speed" type="range" min="50" max="2000" step="50" value="300"></div>
+      <div><label for="stride">Zeros per sweep step <b id="strideVal">32</b></label><input id="stride" type="range" min="1" max="512" value="32"></div>
+      <div><label for="direction">Sweep direction</label><select id="direction"><option value="1">Forward</option><option value="-1">Backward</option><option value="bounce">Bounce</option></select></div>
+    </div>
+    <div class="row"><button id="sweep">Start spectral sweep</button><button id="drone">Start drone</button><button id="panic">Stop all</button></div>
+    <p class="tiny">The sweep moves a window across the zero table, retuning any held notes. The drone uses the last played key.</p>
+  </section>
+</div>
+
+<div class="grid">
+  <section class="panel">
+    <h2>Stereo field</h2>
+    <div class="controls">
+      <div><label for="spMode">Spatial mode</label><select id="spMode">
+        <option value="mono">Mono · mathematical reference</option><option value="alternate">Alternating · odd left, even right</option><option value="gradient">Spectral gradient · low to high</option><option value="constellation">Seeded constellation</option><option value="orbital">Orbital · moving groups</option><option value="gaps">Zero gaps · creative mapping</option><option value="clusters">Spectral clusters</option></select></div>
+      <div><label for="spWidth">Stereo width <b id="spWidthVal">60%</b></label><input id="spWidth" type="range" min="0" max="100" value="60"></div>
+      <div class="studio"><label for="spCenter">Stereo center <b id="spCenterVal">C</b></label><input id="spCenter" type="range" min="-100" max="100" value="0"></div>
+      <div class="studio"><label for="spRandom">Spatial randomness <b id="spRandomVal">0%</b></label><input id="spRandom" type="range" min="0" max="100" value="0"></div>
+      <div class="studio"><label for="spRate">Motion rate <b id="spRateVal">0.08 Hz</b></label><input id="spRate" type="range" min="0" max="1000" value="327" data-log="0.01,10" aria-label="Motion rate"></div>
+      <div class="studio"><label for="spDepth">Motion depth <b id="spDepthVal">10%</b></label><input id="spDepth" type="range" min="0" max="100" value="10"></div>
+      <div class="studio"><label for="spBass">Bass centering <b id="spBassVal">Off</b></label><input id="spBass" type="range" min="0" max="300" step="10" value="0"></div>
+      <div class="studio"><label for="spSeed">Spatial seed</label><input id="spSeed" type="number" min="0" max="4294967295" step="1" value="1" style="width:120px"></div>
+    </div>
+    <div class="legend">Partial positions · left ↔ right, low ↔ high frequency</div>
+    <canvas id="field" class="field" aria-label="Stereo field"></canvas>
+    <div class="meters">
+      <span>L</span><div class="meter"><i id="meterL"></i></div><span id="peakL" class="mono-tag">−∞</span>
+      <span>R</span><div class="meter"><i id="meterR"></i></div><span id="peakR" class="mono-tag">−∞</span>
+    </div>
+    <div class="row spread"><span class="tiny">Correlation <b id="corr" class="mono-tag">—</b> <span class="tiny">(+1 mono, 0 wide, −1 out of phase)</span></span><button id="monoAudition" aria-pressed="false">Mono audition</button></div>
+    <p class="tiny" id="spInfo">Mono keeps every partial centered: the original sonification.</p>
+  </section>
+
+  <section class="panel studio">
+    <h2>MIDI &amp; tuning</h2>
+    <div class="row"><button id="midiConnect" class="primary">Connect MIDI</button><span><span class="dot" id="midiDot"></span><span class="tiny" id="midiActivity">No MIDI</span></span></div>
+    <p class="msg" id="midiMsg" role="status"></p>
+    <div class="controls">
+      <div><label for="midiInput">Input device</label><select id="midiInput" disabled><option value="all">All inputs</option></select></div>
+      <div><label for="midiChannel">Channel</label><select id="midiChannel" disabled><option value="0">Omni (all)</option></select></div>
+      <div><label for="velSens">Velocity sensitivity <b id="velSensVal">70%</b></label><input id="velSens" type="range" min="0" max="100" value="70"></div>
+      <div><label for="pbRange">Pitch-bend range <b id="pbRangeVal">±2 st</b></label><input id="pbRange" type="range" min="0" max="12" value="2"></div>
+      <div><label for="a4">A4 tuning <b id="a4Val">440 Hz</b></label><input id="a4" type="range" min="400" max="480" step="0.5" value="440"></div>
+      <div><label for="maxVoices">Polyphony</label><select id="maxVoices"><option value="4">4 voices · baseline</option><option value="8">8 voices</option><option value="16">16 voices</option></select></div>
+    </div>
+    <div class="row"><button id="midiLearn" aria-pressed="false">MIDI Learn</button><button id="midiReset">Reset mappings</button></div>
+    <p class="tiny" id="learnInfo">MIDI Learn: press the button, touch a slider, then move a knob or fader.</p>
+    <div class="maplist" id="mapList"></div>
+    <p class="tiny">Supports Note On/Off (velocity 0 = off), velocity, sustain (CC64), pitch bend, All Notes Off (CC123) and All Sound Off (CC120). No SysEx access is requested.</p>
+  </section>
+</div>
+
+<section class="panel wide">
+  <h2>Record &amp; export</h2>
+  <div class="grid" style="margin:0">
+    <div>
+      <div class="subhead" style="margin-top:0">Live recording</div>
+      <p class="tiny">Captures exactly what you hear: keyboard, MIDI, drones, sweeps and stereo. No microphone needed.</p>
+      <div class="btnrow"><button id="recStart" class="rec">● Record</button><button id="recPause" disabled>Pause</button><button id="recStop" disabled>■ Stop</button><span class="stat" id="recTime" style="font-size:20px">0:00</span></div>
+      <p class="tiny" id="recLimit"></p>
+      <div class="controls studio">
+        <div><label for="recFormat">WAV format</label><select id="recFormat"><option value="pcm24">24-bit PCM · production</option><option value="pcm16">16-bit PCM · compatibility</option><option value="float32">32-bit float · advanced</option></select></div>
+        <div><span class="tiny">Sample rate</span><div class="stat" id="recRate" style="font-size:16px">—</div><span class="tiny">Live capture uses the device's actual rate.</span></div>
+      </div>
+      <div class="studio">
+      <label class="check"><input type="checkbox" id="recDither" checked> TPDF dither for 16/24-bit</label>
+      <label class="check"><input type="checkbox" id="recNormalize"> Peak-normalize to −1 dBFS (one gain for both channels)</label>
+      <label class="check"><input type="checkbox" id="recEvents" checked> Also capture the performance timeline (notes, pedal, knobs) for replay, MIDI and stems</label>
+      </div>
+      <p class="msg" id="recMsg" role="status"></p>
+      <div class="result" id="recResult"><audio id="recPreview" controls></audio>
+        <div class="btnrow"><a id="recDownload" class="btnlink" download>Download WAV</a><button id="recDiscard" class="danger">Discard</button></div></div>
+    </div>
+    <div class="studio">
+      <div class="subhead" style="margin-top:0">Offline render</div>
+      <p class="tiny">Synthesizes the current sound faster than real time at the chosen sample rate. 96 kHz renders are true 96 kHz synthesis.</p>
+      <div class="controls">
+        <div><label for="offNote">Reference note</label><select id="offNote"></select></div>
+        <div><label for="offSeconds">Hold duration <b id="offSecondsVal">10 s</b></label><input id="offSeconds" type="range" min="1" max="120" value="10"></div>
+        <div><label for="offRate">Sample rate</label><select id="offRate"><option value="44100">44.1 kHz</option><option value="48000" selected>48 kHz</option><option value="96000">96 kHz</option></select></div>
+        <div><label for="offFormat">WAV format</label><select id="offFormat"><option value="pcm24">24-bit PCM</option><option value="pcm16">16-bit PCM</option><option value="float32">32-bit float</option></select></div>
+        <div><label for="offChannels">Channels</label><select id="offChannels"><option value="2">Stereo</option><option value="1">Mono</option></select></div>
+      </div>
+      <label class="check"><input type="checkbox" id="offTail" checked> Include release tail</label>
+      <label class="check"><input type="checkbox" id="offNormalize"> Peak-normalize to −1 dBFS</label>
+      <div class="btnrow"><button id="offRender" class="primary">Render WAV</button></div>
+      <p class="msg" id="offMsg" role="status"></p>
+      <div class="result" id="offResult"><audio id="offPreview" controls></audio>
+        <div class="btnrow"><a id="offDownload" class="btnlink" download>Download WAV</a></div></div>
+    </div>
+  </div>
+  <div class="grid studio" style="margin:14px 0 0">
+    <div>
+      <div class="subhead">Performance timeline</div>
+      <p class="tiny">An editable record of what you played, timed on the audio clock: notes, velocity, pedal, bend, knob and preset changes, drone, sweep and panic. Replays through the same engine.</p>
+      <div class="btnrow"><button id="tlRecord">● Record events only</button><button id="tlStop" disabled>■ Stop</button>
+        <select id="tlPause" aria-label="Pause handling" style="flex:0 1 auto"><option value="remove">Pause: remove paused time</option><option value="keep">Pause: keep as silence</option></select></div>
+      <p class="msg" id="tlInfo" role="status">No session yet.</p>
+      <div class="btnrow"><button id="tlReplay" disabled>▶ Replay</button><button id="tlRender" disabled>Render session WAV</button><button id="tlSave" disabled>Download JSON</button><button id="tlLoad">Load JSON</button><button id="tlClear" class="danger" disabled>Clear</button>
+        <input id="tlFile" type="file" accept="application/json,.json" class="hidden"></div>
+      <div class="subhead">Standard MIDI file</div>
+      <div class="btnrow"><label class="tiny" for="smfTempo">Tempo</label><input id="smfTempo" type="number" min="20" max="300" value="120" style="width:80px"><span class="tiny">BPM</span>
+        <select id="smfFormat" aria-label="MIDI file type" style="flex:0 1 auto"><option value="0">Type 0 · single track</option><option value="1">Type 1 · tempo + performance</option></select><button id="smfExport" disabled>Export .mid</button></div>
+      <p class="tiny" id="smfInfo">MIDI holds the notes and controllers you played, not RIEMANN's spectrum. Synth settings stay in the session JSON.</p>
+    </div>
+    <div>
+      <div class="subhead">Stems</div>
+      <p class="tiny">Renders the session (or, with no session, a held note using the offline settings) once per oscillator group. Stems are dry and share one common gain, so together they sum to the dry mix. A master render is included separately.</p>
+      <div class="controls">
+        <div><label for="stemGroups">Groups</label><select id="stemGroups"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></div>
+        <div><label for="stemStrategy">Grouping</label><select id="stemStrategy"><option value="index">Index bands</option><option value="frequency">Frequency bands</option><option value="spatial">Spatial clusters</option></select></div>
+      </div>
+      <p class="tiny" id="stemEstimate"></p>
+      <div class="btnrow"><button id="stemRender" class="primary">Render stems (ZIP)</button><button id="stemCancel" disabled>Cancel</button></div>
+      <p class="msg" id="stemMsg" role="status"></p>
+      <div class="result" id="stemResult"><div class="btnrow"><a id="stemDownload" class="btnlink" download>Download stems ZIP</a></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="panel wide">
+  <h2>Maximum spectrum archive</h2>
+  <p>Compare the live instrument to the original fixed 20-second recordings: all 15,115 partials, scaled from 20 Hz to just under 20 kHz. These are pre-rendered, not controlled by the synth knobs.</p>
+  <div class="row" style="margin-top:10px"><button id="fullEqual">Play equal-amplitude mix</button><button id="fullPrime">Play prime-weighted mix</button><button id="fullStop">Stop archive</button></div>
+  <audio id="archive" controls preload="none" style="width:100%;margin-top:10px"></audio>
+  <p class="tiny">Archive playback goes straight to the speakers: it is not included in live recordings, stems or the timeline.</p>
+</section>
+
+<section class="panel">
+  <h2>The mathematics</h2>
+  <div class="formula">fₖ = fₙₒₜₑ × (γₖ / γᵣ)ˢ</div>
+  <p>γₖ is the imaginary ordinate of a nontrivial Riemann zeta zero, γᵣ is the chosen reference ordinate and s is the spread control. In exact mode with s = 1, frequency ratios are preserved. The prime-counting option uses amplitude proportional to 1/|½ + iγₖ| and the phase of −1/(½ + iγₖ), corresponding to the oscillatory terms after removing their common growth envelope. This is a sonification, not a literal physical vibration or a complete prime-counting formula.</p>
+  <details><summary>What changes the mathematics?</summary><p>Window anchoring transposes a selected bank without changing its internal ratios. Global anchoring keeps the first zero as reference even when sweeping. Folding shifts partials by octaves; spread and harmonic blend deliberately alter ratios. Equal seeded phases are reproducible from the phase seed but not from the explicit formula. Prime-weighted phases are exact at note-on; once a sweep or control change retunes held notes, their relative phases drift. Stereo placement never changes pitch: every spatial mode keeps the same frequencies and uses equal-power panning, and Mono is the reference. The zero-gap spatial mode is a creative mapping of gap statistics, not a mathematical result. Pitch bend and A4 tuning move the whole bank together, so ratios stay exact. Live partials outside 20 Hz to the playback limit (20 kHz, or lower at low sample rates so a full pitch bend cannot alias) are muted, never silently retuned. The live engine is capped at 128 oscillators per note.</p></details>
+  <details><summary>Dataset &amp; verification</summary>
+    <div class="kv" style="margin-top:8px">
+      <span>Dataset</span><b id="dsId">zeta-zeros-15115-v1</b>
+      <span>Entries</span><b id="dsCount">15,115</b>
+      <span>Range</span><b>γ₁ = 14.134725141735 … γ₁₅₁₁₅ = 14134.535372089033</b>
+      <span>SHA-256</span><b>03300217eb6510826a7a701c6b8ea596852fba9a54e9fda1f3b075ac379cde63</b>
+      <span>Source</span><b>Independently calculated for RIEMANN by Johnny Diggz in collaboration with ChatGPT, November 26, 2026 (UTC), using a Riemann–Siegel scan with Euler–Maclaurin and Newton refinement in double precision. No downloaded table was used. The original generator reproduces the dataset bit-for-bit.</b>
+      <span>Cross-checks</span><b>Numerical cross-checks performed with mpmath (Fredrik Johansson and contributors): 46 zeros agree to &lt; 2×10⁻¹¹. Numerical evidence, not certified verification.</b>
+      <span>Cutoff</span><b>15,115 zeros have γ ≤ 1000·γ₁, so all fit between 20 Hz and 20 kHz when zero 1 = 20 Hz. Zero 15,116 (γ ≈ 14135.2207) is the first beyond it.</b>
+      <span>Engine</span><b id="engineVersion">2.0.0</b>
+    </div>
+  </details>
+</section>
+<section class="panel wide studio">
+  <details id="diag"><summary><h2 style="display:inline">Performance &amp; diagnostics</h2></summary>
+    <div class="grid" style="margin:12px 0 0">
+      <div>
+        <div class="controls">
+          <div><label for="profile">Performance profile</label><select id="profile"><option value="auto">Automatic</option><option value="mobile">Mobile · 64/voice, 256 total, 4 voices</option><option value="studio">Studio · 256/voice, 1024 total, 8 voices</option><option value="experimental">Experimental · 512/voice, 2048 total, 16 voices</option></select></div>
+          <div><span class="tiny">Effective live limits</span><div class="tiny" id="profileInfo"></div></div>
+        </div>
+        <p class="tiny">Profiles limit live playback only. Presets keep what you asked for, and offline renders and stems always use the full requested settings. Starting targets, not guarantees: run the benchmark to see what this device actually does.</p>
+        <div class="btnrow"><button id="benchRun">Run benchmark</button><button id="benchStop" disabled>Stop</button></div>
+        <div class="tiny" id="benchOut"></div>
+      </div>
+      <div>
+        <div class="kv" id="diagKv"></div>
+        <div class="btnrow"><button id="diagResume">Resume audio</button><button id="diagTone">Test tone</button><button id="diagPanic" class="danger">Panic</button><button id="diagCopy">Copy report</button></div>
+        <p class="msg" id="diagMsg" role="status"></p>
+      </div>
+    </div>
+  </details>
+</section>
+<footer>RIEMANN / The Music of the Primes · Standalone, no network requests after load · Experimental audio instrument · Begin at low volume.<br>Concept by Johnny Diggz · Diggz Studios · <a href="mailto:johnny@diggz.org">johnny@diggz.org</a><br>Version 2 (beta) · <a href="/">About RIEMANN</a> · <a href="/v1/">Version 1</a> · <a href="https://github.com/Diggz/riemann-synth">Open source (MIT)</a></footer>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>
